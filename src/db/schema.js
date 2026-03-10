@@ -106,6 +106,15 @@ CREATE TABLE IF NOT EXISTS newsletter_subscriptions (
   unsubscribed_at TEXT
 );
 
+CREATE TABLE IF NOT EXISTS newsletter_post_notifications (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  post_id INTEGER NOT NULL,
+  email TEXT NOT NULL,
+  sent_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE (post_id, email),
+  FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE CASCADE
+);
+
 CREATE INDEX IF NOT EXISTS idx_verified_emails_email ON verified_emails(email);
 CREATE INDEX IF NOT EXISTS idx_posts_slug ON posts(slug);
 CREATE INDEX IF NOT EXISTS idx_posts_status ON posts(status);
@@ -116,4 +125,5 @@ CREATE INDEX IF NOT EXISTS idx_tags_slug ON tags(slug);
 CREATE INDEX IF NOT EXISTS idx_media_post_id ON media(post_id);
 CREATE INDEX IF NOT EXISTS idx_media_uuid ON media(uuid);
 CREATE INDEX IF NOT EXISTS idx_newsletter_subscriptions_email ON newsletter_subscriptions(email);
+CREATE INDEX IF NOT EXISTS idx_newsletter_post_notifications_post_id ON newsletter_post_notifications(post_id);
 `;

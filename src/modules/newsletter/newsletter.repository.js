@@ -1,8 +1,8 @@
-﻿export function createNewsletterRepository(db) {
+export function createNewsletterRepository(db) {
   const getByEmailStmt = db.prepare(`
     SELECT id, email, status, source, subscribed_at, unsubscribed_at
     FROM newsletter_subscriptions
-    WHERE email = ?
+    WHERE LOWER(email) = LOWER(?)
   `);
 
   const insertStmt = db.prepare(`
@@ -16,14 +16,14 @@
         source = ?,
         subscribed_at = CURRENT_TIMESTAMP,
         unsubscribed_at = NULL
-    WHERE email = ?
+    WHERE LOWER(email) = LOWER(?)
   `);
 
   const unsubscribeStmt = db.prepare(`
     UPDATE newsletter_subscriptions
     SET status = 'unsubscribed',
         unsubscribed_at = CURRENT_TIMESTAMP
-    WHERE email = ?
+    WHERE LOWER(email) = LOWER(?)
   `);
 
   const listStmt = db.prepare(`
@@ -37,6 +37,24 @@
     FROM newsletter_subscriptions
     WHERE status = 'subscribed'
     ORDER BY subscribed_at DESC, id DESC
+  `);
+
+  const listSubscribersForPostNotificationStmt = db.prepare(`
+    SELECT ns.email
+    FROM newsletter_subscriptions ns
+    WHERE ns.status = 'subscribed'
+      AND NOT EXISTS (
+        SELECT 1
+        FROM newsletter_post_notifications npn
+        WHERE npn.post_id = @post_id
+          AND LOWER(npn.email) = LOWER(ns.email)
+      )
+    ORDER BY ns.subscribed_at DESC, ns.id DESC
+  `);
+
+  const markPostNotifiedStmt = db.prepare(`
+    INSERT OR IGNORE INTO newsletter_post_notifications (post_id, email)
+    VALUES (?, ?)
   `);
 
   return {
@@ -76,6 +94,14 @@
 
     listSubscribedEmails() {
       return listSubscribedEmailsStmt.all().map((row) => row.email);
+    },
+
+    listSubscribersForPostNotification(postId) {
+      return listSubscribersForPostNotificationStmt.all({ post_id: postId }).map((row) => row.email);
+    },
+
+    markPostNotified(postId, email) {
+      markPostNotifiedStmt.run(postId, email);
     }
   };
 }

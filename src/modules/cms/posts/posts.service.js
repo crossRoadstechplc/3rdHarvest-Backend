@@ -131,7 +131,19 @@ function mapSqliteError(error) {
   return error;
 }
 
-export function createPostsService(repository) {
+export function createPostsService(repository, options = {}) {
+  const { onPostPublished } = options;
+
+  function triggerPublishedNotification(post) {
+    if (!onPostPublished || !post || post.status !== 'published') {
+      return;
+    }
+
+    Promise.resolve(onPostPublished(post)).catch(() => {
+      // Keep post create/update success independent from email delivery.
+    });
+  }
+
   return {
     listAdminPosts(filters) {
       return repository.listAdminPosts(filters);
@@ -142,15 +154,26 @@ export function createPostsService(repository) {
     createPost(input) {
       try {
         const normalized = normalizeBasePayload(input);
-        return repository.createPost(normalized);
+        const created = repository.createPost(normalized);
+        triggerPublishedNotification(created);
+        return created;
       } catch (error) {
         throw mapSqliteError(error);
       }
     },
     updatePost(id, input) {
       try {
+        const before = repository.getAdminPostById(id);
         const normalized = normalizeBasePayload(input);
-        return repository.updatePost(id, normalized);
+        const updated = repository.updatePost(id, normalized);
+        if (
+          updated &&
+          updated.status === 'published' &&
+          (!before || before.status !== 'published')
+        ) {
+          triggerPublishedNotification(updated);
+        }
+        return updated;
       } catch (error) {
         throw mapSqliteError(error);
       }

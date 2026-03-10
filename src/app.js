@@ -65,16 +65,19 @@ export function createApp(options = {}) {
   const authorsRepository = createAuthorsRepository(db);
   const authorsService = createAuthorsService(authorsRepository);
 
-  const postsRepository = createPostsRepository(db);
-  const postsService = createPostsService(postsRepository);
-
   const newsletterRepository = createNewsletterRepository(db);
   const newsletterService = createNewsletterService(newsletterRepository, {
     mailer,
     signUnsubscribeToken: (payload) =>
       signNewsletterUnsubscribeToken(payload, 60 * 60 * 24 * 30, env.JWT_SECRET),
     verifyToken: (token) => verifyToken(token, env.JWT_SECRET),
-    unsubscribeBaseUrl: env.PUBLIC_API_BASE_URL
+    unsubscribeBaseUrl: env.PUBLIC_API_BASE_URL,
+    postBaseUrl: env.PUBLIC_POST_BASE_URL
+  });
+
+  const postsRepository = createPostsRepository(db);
+  const postsService = createPostsService(postsRepository, {
+    onPostPublished: (post) => newsletterService.notifySubscribersForPost(post)
   });
 
   const mediaRepository = createMediaRepository(db);

@@ -128,6 +128,31 @@ describe('newsletter routes', () => {
     db.close();
   });
 
+  it('unsubscribe by token works even with mixed-case stored email', async () => {
+    const { app, db, sentNewsletterEmails } = createTestApp();
+
+    await request(app)
+      .post('/api/newsletter/subscribe')
+      .send({ email: 'Mixed.Case@Example.com' });
+
+    const unsubscribeUrl = sentNewsletterEmails[0].unsubscribeUrl;
+    const token = new URL(unsubscribeUrl).searchParams.get('token');
+
+    const response = await request(app)
+      .get('/api/newsletter/unsubscribe')
+      .query({ token });
+
+    const row = db
+      .prepare('SELECT email, status FROM newsletter_subscriptions WHERE LOWER(email) = LOWER(?)')
+      .get('mixed.case@example.com');
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({ ok: true });
+    expect(row.status).toBe('unsubscribed');
+
+    db.close();
+  });
+
   it('reject invalid unsubscribe token', async () => {
     const { app, db } = createTestApp();
 
@@ -137,6 +162,24 @@ describe('newsletter routes', () => {
 
     expect(response.status).toBe(400);
     expect(response.body).toEqual({ ok: false, error: 'Invalid unsubscribe token' });
+
+    db.close();
+  });
+
+  it('returns not found for token with no matching subscription', async () => {
+    const { app, db } = createTestApp();
+    const token = signAdminToken(
+      { type: 'newsletter_unsubscribe', email: 'missing@example.com' },
+      300,
+      'test-secret'
+    );
+
+    const response = await request(app)
+      .get('/api/newsletter/unsubscribe')
+      .query({ token });
+
+    expect(response.status).toBe(404);
+    expect(response.body).toEqual({ ok: false, error: 'Subscription not found' });
 
     db.close();
   });

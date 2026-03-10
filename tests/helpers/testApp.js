@@ -5,6 +5,7 @@ export function createTestApp(options = {}) {
   const db = options.db ?? createTestDb();
   const sentOtps = [];
   const sentNewsletterEmails = [];
+  const sentNewsletterPostEmails = [];
   const defaultEnv = {
     NODE_ENV: 'test',
     JWT_SECRET: 'test-secret',
@@ -12,9 +13,10 @@ export function createTestApp(options = {}) {
     ADMIN_TOKEN_TTL_SECONDS: 7200,
     APP_ORIGIN: true,
     DATABASE_PATH: './data/test.db',
-    PUBLIC_API_BASE_URL: 'http://localhost:3001',
-    UPLOADS_DIR: './uploads-test'
-  };
+      PUBLIC_API_BASE_URL: 'http://localhost:3001',
+      PUBLIC_POST_BASE_URL: 'http://localhost:3001/api/posts',
+      UPLOADS_DIR: './uploads-test'
+    };
 
   const app = createApp({
     db,
@@ -25,11 +27,14 @@ export function createTestApp(options = {}) {
       },
       async sendNewsletterSubscription(email, unsubscribeUrl) {
         sentNewsletterEmails.push({ email, unsubscribeUrl });
+      },
+      async sendNewsletterPostPublished(email, payload) {
+        sentNewsletterPostEmails.push({ email, ...payload });
       }
     },
     generateOTP: options.generateOTP ?? (() => '123456'),
     now: options.now
   });
 
-  return { app, db, sentOtps, sentNewsletterEmails };
+  return { app, db, sentOtps, sentNewsletterEmails, sentNewsletterPostEmails };
 }

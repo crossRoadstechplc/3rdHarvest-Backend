@@ -353,4 +353,80 @@ describe('posts routes - blocks flow', () => {
 
     db.close();
   });
+
+  it('sends newsletter email when post is created as published', async () => {
+    const { app, db, sentNewsletterPostEmails } = createTestApp();
+    const refs = await seedRefs(app);
+
+    await request(app)
+      .post('/api/newsletter/subscribe')
+      .send({ email: 'subscriber1@example.com' });
+
+    await request(app)
+      .post('/api/newsletter/subscribe')
+      .send({ email: 'subscriber2@example.com' });
+
+    await request(app)
+      .post('/api/newsletter/subscribe')
+      .send({ email: 'unsubscribe-me@example.com' });
+
+    await request(app)
+      .post('/api/newsletter/unsubscribe')
+      .send({ email: 'unsubscribe-me@example.com' });
+
+    const response = await request(app)
+      .post('/api/admin/posts')
+      .set(adminAuth())
+      .send(makePostPayload(refs, { slug: 'notify-on-create', status: 'published' }));
+
+    expect(response.status).toBe(201);
+
+    await new Promise((resolve) => setTimeout(resolve, 10));
+
+    expect(sentNewsletterPostEmails.map((item) => item.email).sort()).toEqual([
+      'subscriber1@example.com',
+      'subscriber2@example.com'
+    ]);
+    expect(sentNewsletterPostEmails[0].postUrl).toContain('/api/posts/notify-on-create');
+    expect(sentNewsletterPostEmails[0].unsubscribeUrl).toContain('/api/newsletter/unsubscribe?token=');
+
+    db.close();
+  });
+
+  it('sends notification only once when post transitions to published', async () => {
+    const { app, db, sentNewsletterPostEmails } = createTestApp();
+    const refs = await seedRefs(app);
+
+    await request(app)
+      .post('/api/newsletter/subscribe')
+      .send({ email: 'subscriber@example.com' });
+
+    const created = await request(app)
+      .post('/api/admin/posts')
+      .set(adminAuth())
+      .send(makePostPayload(refs, { slug: 'notify-transition', status: 'draft' }));
+
+    expect(created.status).toBe(201);
+    expect(sentNewsletterPostEmails).toHaveLength(0);
+
+    const firstPublish = await request(app)
+      .put(`/api/admin/posts/${created.body.post.id}`)
+      .set(adminAuth())
+      .send(makePostPayload(refs, { slug: 'notify-transition', status: 'published' }));
+
+    expect(firstPublish.status).toBe(200);
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(sentNewsletterPostEmails).toHaveLength(1);
+
+    const secondPublish = await request(app)
+      .put(`/api/admin/posts/${created.body.post.id}`)
+      .set(adminAuth())
+      .send(makePostPayload(refs, { slug: 'notify-transition', status: 'published' }));
+
+    expect(secondPublish.status).toBe(200);
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(sentNewsletterPostEmails).toHaveLength(1);
+
+    db.close();
+  });
 });

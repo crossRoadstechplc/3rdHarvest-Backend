@@ -99,6 +99,16 @@ Static serving:
 - `/uploads/*` is served directly by Express.
 - Upload responses return URLs aligned with `/uploads/...`.
 
+## Newsletter Post Notifications
+
+When a post becomes `published`, the backend emails current newsletter subscribers a link to the post.
+
+- Triggered on:
+- create with `status=published`
+- update transition from non-published -> `published`
+- Not sent to unsubscribed users.
+- Deduplicated per post/email (same subscriber is notified once per post).
+
 ## Endpoint Examples
 
 ### Upload image

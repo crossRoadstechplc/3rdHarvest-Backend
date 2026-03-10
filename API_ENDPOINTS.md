@@ -199,6 +199,10 @@ Auth headers:
 ```json
 { "ok": false, "error": "Invalid unsubscribe token" }
 ```
+- No matching subscription:
+```json
+{ "ok": false, "error": "Subscription not found" }
+```
 
 ### 4.4 Newsletter subscriptions (admin)
 - Method: `GET`
@@ -398,6 +402,7 @@ Notes:
 - Compatibility fallback: legacy `content_html` is still accepted.
 - Backend generates and stores:
 `content_blocks_json`, sanitized `content_html`, and `content_text`.
+- If the post becomes `published`, subscribed newsletter users are emailed a post link.
 
 Admin single response (`GET /api/admin/posts/:id`) includes:
 - full post fields

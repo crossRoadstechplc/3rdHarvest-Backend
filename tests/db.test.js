@@ -21,6 +21,7 @@ describe('db bootstrap', () => {
     expect(tableNames).toContain('post_tags');
     expect(tableNames).toContain('media');
     expect(tableNames).toContain('newsletter_subscriptions');
+    expect(tableNames).toContain('newsletter_post_notifications');
 
     const postColumns = db.prepare('PRAGMA table_info(posts)').all().map((row) => row.name);
     expect(postColumns).toContain('content_blocks_json');
@@ -51,6 +52,7 @@ describe('db bootstrap', () => {
     expect(indexNames).toContain('idx_media_post_id');
     expect(indexNames).toContain('idx_media_uuid');
     expect(indexNames).toContain('idx_newsletter_subscriptions_email');
+    expect(indexNames).toContain('idx_newsletter_post_notifications_post_id');
 
     db.close();
   });

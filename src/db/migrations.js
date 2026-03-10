@@ -137,12 +137,29 @@ function migrateNewsletterTable(db) {
   `);
 }
 
+function migrateNewsletterPostNotificationsTable(db) {
+  if (!tableExists(db, 'newsletter_post_notifications')) {
+    return;
+  }
+
+  addColumnIfMissing(db, 'newsletter_post_notifications', 'post_id', 'INTEGER');
+  addColumnIfMissing(db, 'newsletter_post_notifications', 'email', 'TEXT');
+  addColumnIfMissing(db, 'newsletter_post_notifications', 'sent_at', 'TEXT');
+
+  db.exec(`
+    UPDATE newsletter_post_notifications
+    SET sent_at = COALESCE(sent_at, CURRENT_TIMESTAMP)
+    WHERE sent_at IS NULL;
+  `);
+}
+
 export function runMigrations(db) {
   const migrate = db.transaction(() => {
     migrateLegacyVerifiedEmailsTable(db);
     migrateLegacyPostsTable(db);
     migrateMediaTable(db);
     migrateNewsletterTable(db);
+    migrateNewsletterPostNotificationsTable(db);
     db.exec(schemaSql);
   });
 

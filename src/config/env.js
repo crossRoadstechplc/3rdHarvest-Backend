@@ -41,6 +41,7 @@ export function loadEnv(overrides = {}) {
     ADMIN_TOKEN_TTL_SECONDS: parseIntOr(raw.ADMIN_TOKEN_TTL_SECONDS, 7200),
     DATABASE_PATH: raw.DATABASE_PATH ?? raw.DB_PATH ?? './data/app.db',
     PUBLIC_API_BASE_URL: raw.PUBLIC_API_BASE_URL ?? `http://localhost:${parseIntOr(raw.PORT, 3001)}`,
+    PUBLIC_POST_BASE_URL: raw.PUBLIC_POST_BASE_URL ?? `${raw.PUBLIC_API_BASE_URL ?? `http://localhost:${parseIntOr(raw.PORT, 3001)}`}/api/posts`,
     UPLOADS_DIR: raw.UPLOADS_DIR ?? './uploads'
   };
 }

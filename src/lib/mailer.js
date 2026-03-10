@@ -52,6 +52,34 @@ export function createMailer(env) {
           </div>
         `
       });
+    },
+
+    async sendNewsletterPostPublished(email, payload) {
+      const { title, excerpt, postUrl, unsubscribeUrl } = payload;
+      const safeExcerpt = excerpt ? `\n\n${excerpt}` : '';
+
+      return transporter.sendMail({
+        from: env.FROM_EMAIL,
+        to: email,
+        name: '3rd Harvest',
+        subject: `New update: ${title}`,
+        text: `A new 3rd Harvest post is available: ${title}${safeExcerpt}\n\nRead more: ${postUrl}\n\nUnsubscribe: ${unsubscribeUrl}`,
+        html: `
+          <div style="font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; color: #111; padding: 24px;">
+            <h2 style="margin-top: 0;">New 3rd Harvest update</h2>
+            <h3 style="margin-bottom: 8px;">${title}</h3>
+            ${excerpt ? `<p style="margin-top: 0;">${excerpt}</p>` : ''}
+            <p>
+              <a href="${postUrl}" style="display: inline-block; padding: 10px 14px; border-radius: 8px; background: #1f3a93; color: #fff; text-decoration: none;">
+                Read this post
+              </a>
+            </p>
+            <p style="font-size: 13px; color: #666;">
+              To unsubscribe from newsletter emails, <a href="${unsubscribeUrl}">click here</a>.
+            </p>
+          </div>
+        `
+      });
     }
   };
 }

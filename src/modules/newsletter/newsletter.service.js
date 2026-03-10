@@ -2,9 +2,20 @@ function normalizeBaseUrl(baseUrl) {
   return String(baseUrl ?? '').replace(/\/+$/, '');
 }
 
+function normalizeEmail(email) {
+  return String(email ?? '').trim().toLowerCase();
+}
+
 function validationError(message) {
   const error = new Error(message);
   error.statusCode = 400;
+  error.publicMessage = message;
+  return error;
+}
+
+function notFoundError(message) {
+  const error = new Error(message);
+  error.statusCode = 404;
   error.publicMessage = message;
   return error;
 }
@@ -14,14 +25,17 @@ export function createNewsletterService(repository, options = {}) {
     mailer,
     signUnsubscribeToken = () => '',
     verifyToken = () => ({}),
-    unsubscribeBaseUrl = ''
+    unsubscribeBaseUrl = '',
+    postBaseUrl = ''
   } = options;
 
   const normalizedBaseUrl = normalizeBaseUrl(unsubscribeBaseUrl);
+  const normalizedPostBaseUrl = normalizeBaseUrl(postBaseUrl);
 
   return {
     async subscribeToNewsletter(email, source) {
-      const subscription = repository.subscribe(email, source ?? null);
+      const normalizedEmail = normalizeEmail(email);
+      const subscription = repository.subscribe(normalizedEmail, source ?? null);
 
       if (mailer?.sendNewsletterSubscription && normalizedBaseUrl) {
         const token = signUnsubscribeToken({
@@ -35,7 +49,7 @@ export function createNewsletterService(repository, options = {}) {
       return subscription;
     },
     unsubscribeFromNewsletter(email) {
-      return repository.unsubscribe(email);
+      return repository.unsubscribe(normalizeEmail(email));
     },
     unsubscribeByToken(token) {
       let payload;
@@ -49,13 +63,50 @@ export function createNewsletterService(repository, options = {}) {
         throw validationError('Invalid unsubscribe token');
       }
 
-      return repository.unsubscribe(payload.email);
+      const unsubscribed = repository.unsubscribe(normalizeEmail(payload.email));
+      if (!unsubscribed) {
+        throw notFoundError('Subscription not found');
+      }
+
+      return unsubscribed;
     },
     getNewsletterSubscriptions() {
       return repository.listSubscriptions();
     },
     getSubscribedNewsletterEmails() {
       return repository.listSubscribedEmails();
+    },
+    async notifySubscribersForPost(post) {
+      if (!post || post.status !== 'published' || !post.id || !post.slug) {
+        return { sent: 0 };
+      }
+
+      if (!mailer?.sendNewsletterPostPublished || !normalizedBaseUrl || !normalizedPostBaseUrl) {
+        return { sent: 0 };
+      }
+
+      const emails = repository.listSubscribersForPostNotification(post.id);
+      let sent = 0;
+
+      for (const email of emails) {
+        const token = signUnsubscribeToken({
+          type: 'newsletter_unsubscribe',
+          email
+        });
+        const unsubscribeUrl = `${normalizedBaseUrl}/api/newsletter/unsubscribe?token=${encodeURIComponent(token)}`;
+        const postUrl = `${normalizedPostBaseUrl}/${encodeURIComponent(post.slug)}`;
+
+        await mailer.sendNewsletterPostPublished(email, {
+          title: post.title,
+          excerpt: post.excerpt ?? '',
+          postUrl,
+          unsubscribeUrl
+        });
+        repository.markPostNotified(post.id, email);
+        sent += 1;
+      }
+
+      return { sent };
     }
   };
 }
