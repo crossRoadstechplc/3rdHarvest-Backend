@@ -27,3 +27,5 @@ Thumbs.db
 
 # Local runtime artifacts
 verified_emails.json
+verified_email.json
+data/

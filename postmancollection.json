@@ -1,0 +1,543 @@
+{
+  "info": {
+    "_postman_id": "a4f0f91c-6f86-4ce0-bf58-f93729a7f45c",
+    "name": "postmancollection",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "3rd Harvest backend endpoints (auth, admin, CMS, newsletter). Run \"Admin - Login\" before protected endpoints."
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3040" },
+    { "key": "adminPassword", "value": "change-me" },
+    { "key": "testEmail", "value": "user@example.com" },
+    { "key": "newsletterEmail", "value": "newsletter@example.com" },
+    { "key": "newsletterUnsubToken", "value": "" },
+    { "key": "otpCode", "value": "123456" },
+    { "key": "siteToken", "value": "" },
+    { "key": "adminToken", "value": "" },
+    { "key": "categoryId", "value": "" },
+    { "key": "tagId1", "value": "" },
+    { "key": "tagId2", "value": "" },
+    { "key": "authorId", "value": "" },
+    { "key": "postId", "value": "" },
+    { "key": "postSlug", "value": "insight-post" }
+  ],
+  "item": [
+    {
+      "name": "1. Authentication",
+      "item": [
+        {
+          "name": "Auth - Request Code",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{testEmail}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/request-code"
+          }
+        },
+        {
+          "name": "Auth - Verify Code",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const json = pm.response.json();",
+                  "  if (json.token) pm.collectionVariables.set('siteToken', json.token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{testEmail}}\",\n  \"code\": \"{{otpCode}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/verify-code"
+          }
+        },
+        {
+          "name": "Auth - Me",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{siteToken}}" }],
+            "url": "{{baseUrl}}/api/auth/me"
+          }
+        },
+        {
+          "name": "Admin - Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const json = pm.response.json();",
+                  "  if (json.token) pm.collectionVariables.set('adminToken', json.token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"password\": \"{{adminPassword}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/admin/login"
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Leads (Admin)",
+      "item": [
+        {
+          "name": "Auth - Verified Emails (Compatibility)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/api/auth/verified-emails"
+          }
+        },
+        {
+          "name": "Admin - Leads (Detailed)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/api/admin/leads"
+          }
+        },
+        {
+          "name": "Admin - Leads Emails (Export Friendly)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/api/admin/leads/emails"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Newsletter",
+      "item": [
+        {
+          "name": "Newsletter - Subscribe",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{newsletterEmail}}\",\n  \"source\": \"homepage-newsletter\"\n}"
+            },
+            "url": "{{baseUrl}}/api/newsletter/subscribe"
+          }
+        },
+        {
+          "name": "Newsletter - Unsubscribe",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{newsletterEmail}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/newsletter/unsubscribe"
+          }
+        },
+        {
+          "name": "Newsletter - Unsubscribe (Token Link Click)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/newsletter/unsubscribe?token={{newsletterUnsubToken}}"
+          }
+        },
+        {
+          "name": "Admin - Newsletter Subscriptions",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/api/admin/newsletter-subscriptions"
+          }
+        },
+        {
+          "name": "Admin - Newsletter Emails (Subscribed Only)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/api/admin/newsletter-subscriptions/emails"
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. CMS Admin - Categories",
+      "item": [
+        {
+          "name": "Create Category",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  const json = pm.response.json();",
+                  "  if (json.category && json.category.id) pm.collectionVariables.set('categoryId', String(json.category.id));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Insights\",\n  \"slug\": \"insights\",\n  \"description\": \"Publications and updates\"\n}"
+            },
+            "url": "{{baseUrl}}/api/admin/categories"
+          }
+        },
+        {
+          "name": "List Categories (Admin)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/api/admin/categories"
+          }
+        },
+        {
+          "name": "Update Category",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Insights Hub\",\n  \"slug\": \"insights\",\n  \"description\": \"Updated description\"\n}"
+            },
+            "url": "{{baseUrl}}/api/admin/categories/{{categoryId}}"
+          }
+        },
+        {
+          "name": "Delete Category",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/api/admin/categories/{{categoryId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. CMS Admin - Tags",
+      "item": [
+        {
+          "name": "Create Tag 1 (field-report)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  const json = pm.response.json();",
+                  "  if (json.tag && json.tag.id) pm.collectionVariables.set('tagId1', String(json.tag.id));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Field Report\",\n  \"slug\": \"field-report\"\n}"
+            },
+            "url": "{{baseUrl}}/api/admin/tags"
+          }
+        },
+        {
+          "name": "Create Tag 2 (program-update)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  const json = pm.response.json();",
+                  "  if (json.tag && json.tag.id) pm.collectionVariables.set('tagId2', String(json.tag.id));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Program Update\",\n  \"slug\": \"program-update\"\n}"
+            },
+            "url": "{{baseUrl}}/api/admin/tags"
+          }
+        },
+        {
+          "name": "List Tags (Admin)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/api/admin/tags"
+          }
+        },
+        {
+          "name": "Update Tag 1",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Field Reports\",\n  \"slug\": \"field-report\"\n}"
+            },
+            "url": "{{baseUrl}}/api/admin/tags/{{tagId1}}"
+          }
+        },
+        {
+          "name": "Delete Tag 2",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/api/admin/tags/{{tagId2}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. CMS Admin - Authors",
+      "item": [
+        {
+          "name": "Create Author",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  const json = pm.response.json();",
+                  "  if (json.author && json.author.id) pm.collectionVariables.set('authorId', String(json.author.id));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"3rd Harvest Team\",\n  \"slug\": \"third-harvest-team\",\n  \"bio\": \"Insights and updates from the team.\",\n  \"title\": \"Editorial Team\",\n  \"avatar_url\": \"https://example.com/avatar.jpg\",\n  \"email\": \"team@thirdharvest.org\",\n  \"linkedin_url\": \"https://www.linkedin.com\",\n  \"is_active\": true\n}"
+            },
+            "url": "{{baseUrl}}/api/admin/authors"
+          }
+        },
+        {
+          "name": "List Authors (Admin)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/api/admin/authors"
+          }
+        },
+        {
+          "name": "Update Author",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"3rd Harvest Editorial Team\",\n  \"slug\": \"third-harvest-team\",\n  \"bio\": \"Updated bio\",\n  \"title\": \"Lead Editorial Team\",\n  \"avatar_url\": \"https://example.com/avatar-updated.jpg\",\n  \"email\": \"team@thirdharvest.org\",\n  \"linkedin_url\": \"https://www.linkedin.com/company/example\",\n  \"is_active\": true\n}"
+            },
+            "url": "{{baseUrl}}/api/admin/authors/{{authorId}}"
+          }
+        },
+        {
+          "name": "Delete Author",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/api/admin/authors/{{authorId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. CMS Admin - Posts",
+      "item": [
+        {
+          "name": "Create Post (Draft, insight)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  const json = pm.response.json();",
+                  "  if (json.post && json.post.id) pm.collectionVariables.set('postId', String(json.post.id));",
+                  "  if (json.post && json.post.slug) pm.collectionVariables.set('postSlug', json.post.slug);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Coffee Circularity Field Insight\",\n  \"slug\": \"{{postSlug}}\",\n  \"content_type\": \"insight\",\n  \"excerpt\": \"A snapshot of circular agriculture practice in coffee systems.\",\n  \"content_html\": \"<p>Field notes from the latest pilot.</p><p><strong>Key takeaway:</strong> soil and energy loops are improving.</p>\",\n  \"document_url\": \"https://example.com/docs/insight.pdf\",\n  \"external_url\": \"https://example.com/insight-detail\",\n  \"featured_image_url\": \"https://example.com/images/insight.jpg\",\n  \"featured_image_alt\": \"Farm update\",\n  \"status\": \"draft\",\n  \"category_id\": {{categoryId}},\n  \"author_id\": {{authorId}},\n  \"seo_title\": \"Coffee Circularity Insight\",\n  \"seo_description\": \"Latest insight from 3rd Harvest field program.\",\n  \"og_image_url\": \"https://example.com/images/og-insight.jpg\",\n  \"is_featured\": false,\n  \"allow_comments\": false,\n  \"published_at\": null,\n  \"tag_ids\": [{{tagId1}}, {{tagId2}}]\n}"
+            },
+            "url": "{{baseUrl}}/api/admin/posts"
+          }
+        },
+        {
+          "name": "List Posts (Admin)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/api/admin/posts"
+          }
+        },
+        {
+          "name": "List Posts (Admin, Filters)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/api/admin/posts?status=published&content_type=publication&category_id={{categoryId}}&author_id={{authorId}}&search=coffee&page=1&limit=10"
+          }
+        },
+        {
+          "name": "Get Post by ID (Admin)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/api/admin/posts/{{postId}}"
+          }
+        },
+        {
+          "name": "Update Post (Publish as publication)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Coffee Circularity Publication\",\n  \"slug\": \"{{postSlug}}\",\n  \"content_type\": \"publication\",\n  \"excerpt\": \"Published note on regenerative and renewable systems.\",\n  \"content_html\": \"<h2>Publication</h2><p>This publication covers renewable energy and community resilience.</p>\",\n  \"document_url\": \"https://example.com/docs/publication.pdf\",\n  \"external_url\": \"https://example.com/publication\",\n  \"featured_image_url\": \"https://example.com/images/publication.jpg\",\n  \"featured_image_alt\": \"Publication cover\",\n  \"status\": \"published\",\n  \"category_id\": {{categoryId}},\n  \"author_id\": {{authorId}},\n  \"seo_title\": \"3rd Harvest Publication\",\n  \"seo_description\": \"Publication and updates from 3rd Harvest.\",\n  \"og_image_url\": \"https://example.com/images/og-publication.jpg\",\n  \"is_featured\": true,\n  \"allow_comments\": false,\n  \"published_at\": null,\n  \"tag_ids\": [{{tagId1}}]\n}"
+            },
+            "url": "{{baseUrl}}/api/admin/posts/{{postId}}"
+          }
+        },
+        {
+          "name": "Delete Post",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/api/admin/posts/{{postId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "8. CMS Public",
+      "item": [
+        {
+          "name": "List Categories",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/categories" }
+        },
+        {
+          "name": "List Tags",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/tags" }
+        },
+        {
+          "name": "List Authors (Active)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/authors" }
+        },
+        {
+          "name": "List Posts",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/posts" }
+        },
+        {
+          "name": "List Posts (Insights Category)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/posts?category=insights&page=1&limit=10"
+          }
+        },
+        {
+          "name": "List Posts (Tag Filter)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/posts?tag=field-report&page=1&limit=10"
+          }
+        },
+        {
+          "name": "List Posts (content_type Filter)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/posts?content_type=publication&page=1&limit=10"
+          }
+        },
+        {
+          "name": "List Posts (Combined Filters)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/posts?content_type=update&tag=program-update&featured=true&search=coffee&page=1&limit=10"
+          }
+        },
+        {
+          "name": "Get Post by Slug",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/posts/{{postSlug}}" }
+        }
+      ]
+    }
+  ]
+}

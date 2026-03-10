@@ -3,18 +3,32 @@
   "version": "1.0.0",
   "description": "Express.js backend API for email OTP authentication",
   "type": "module",
-  "main": "server.js",
+  "main": "src/server.js",
+  "engines": {
+    "node": ">=20 <24"
+  },
   "scripts": {
-    "start": "node server.js",
-    "dev": "node server.js"
+    "start": "node src/server.js",
+    "dev": "node src/server.js",
+    "seed:insights": "node scripts/seedInsightsTaxonomy.js",
+    "seed:dummy-insights": "node scripts/seedDummyInsights.js",
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "dependencies": {
+    "better-sqlite3": "^11.8.1",
     "express": "^4.18.2",
     "nodemailer": "^6.9.7",
     "jsonwebtoken": "^9.0.2",
     "express-rate-limit": "^7.1.5",
     "cors": "^2.8.5",
+    "multer": "^1.4.5-lts.1",
+    "sanitize-html": "^2.17.0",
     "zod": "^3.22.4",
     "dotenv": "^16.3.1"
+  },
+  "devDependencies": {
+    "supertest": "^7.1.0",
+    "vitest": "^2.1.8"
   }
 }

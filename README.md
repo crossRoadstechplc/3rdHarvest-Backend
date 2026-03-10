@@ -1,91 +1,173 @@
-# 3rdHarvest Backend API
+# 3rd Harvest Backend
 
-Express.js backend API for email OTP authentication with JWT session tokens.
+Modular Express + SQLite backend for OTP auth, admin CMS, newsletter, leads, and Insights publishing.
 
-## Features
+## Install
 
-- Email OTP authentication
-- 2-hour JWT session tokens
-- Rate limiting
-- CORS support
-- Secure OTP storage with hashing
+```bash
+npm install
+```
 
-## Setup
+## Run Server
 
-1. Install dependencies:
-   ```bash
-   npm install
-   ```
+```bash
+npm run dev
+```
 
-2. Copy environment variables:
-   ```bash
-   cp .env.example .env
-   ```
+## Run Tests
 
-3. Configure your `.env` file with:
-   - SMTP credentials for email sending
-   - JWT secret
-   - App origin for CORS
+```bash
+npm test
+```
 
-4. Run the server:
-   ```bash
-   npm start
-   ```
+Watch mode:
 
-The server will start on port 3001 (or PORT from .env).
+```bash
+npm run test:watch
+```
 
-## API Endpoints
+## Environment
 
-### POST /api/auth/request-code
-Request an OTP code to be sent to an email.
+Copy `.env.example` to `.env` and configure:
 
-**Body:**
+- `PORT`
+- `NODE_ENV`
+- `APP_ORIGIN`
+- `JWT_SECRET`
+- `ADMIN_PASSWORD`
+- `ADMIN_TOKEN_TTL_SECONDS`
+- `DATABASE_PATH`
+- `PUBLIC_API_BASE_URL`
+- `UPLOADS_DIR`
+- `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `FROM_EMAIL`
+
+## Block-Based Post Model
+
+Admin post create/update supports block source content.
+
+Backend stores:
+
+- `content_blocks_json` (source of truth)
+- `content_html` (backend-rendered + sanitized)
+- `content_text` (plain text for search/preview)
+
+Compatibility:
+
+- Legacy `content_html` input still works.
+- New standard is `content_blocks_json`.
+
+Supported block types:
+
+- `heading`
+- `paragraph`
+- `image`
+- `video`
+- `quote`
+- `divider`
+- `linkCard`
+
+## Uploads
+
+Admin-protected upload endpoints:
+
+- `POST /api/admin/uploads/image`
+- `POST /api/admin/uploads/video`
+
+Request type:
+
+- `multipart/form-data`
+- file field: `file`
+- optional field: `postId`
+
+Limits:
+
+- image max: `1 MB` (`image/jpeg`, `image/png`, `image/webp`)
+- video max: `3 MB` (`video/mp4`, `video/webm`)
+
+Notes:
+
+- Frontend can compress images before upload.
+- Backend still enforces max size and mime rules.
+
+Storage:
+
+- `UPLOADS_DIR/posts/{postId}/...` when `postId` is supplied
+- `UPLOADS_DIR/posts/unassigned/...` otherwise
+
+Static serving:
+
+- `/uploads/*` is served directly by Express.
+- Upload responses return URLs aligned with `/uploads/...`.
+
+## Endpoint Examples
+
+### Upload image
+
+`POST /api/admin/uploads/image`
+
+Form-data:
+
+- `file`: binary image
+- `postId` (optional): integer
+
+### Upload video
+
+`POST /api/admin/uploads/video`
+
+Form-data:
+
+- `file`: binary video
+- `postId` (optional): integer
+
+### Create post (admin)
+
+`POST /api/admin/posts`
+
 ```json
 {
-  "email": "user@example.com"
+  "title": "Coffee Systems Update",
+  "slug": "coffee-systems-update",
+  "content_type": "update",
+  "excerpt": "Short summary",
+  "content_blocks_json": [
+    { "id": "b1", "type": "heading", "order": 1, "data": { "text": "Title", "level": 2 } },
+    { "id": "b2", "type": "paragraph", "order": 2, "data": { "html": "<p>Body</p>" } }
+  ],
+  "status": "published",
+  "category_id": 1,
+  "author_id": 1,
+  "tag_ids": [1, 2]
 }
 ```
 
-**Response:**
-```json
-{
-  "ok": true
-}
-```
+### Update post (admin)
 
-### POST /api/auth/verify-code
-Verify the OTP code and get a session token.
+`PUT /api/admin/posts/:id`
 
-**Body:**
-```json
-{
-  "email": "user@example.com",
-  "code": "123456"
-}
-```
+Same body shape as create.
 
-**Response:**
-```json
-{
-  "ok": true,
-  "token": "jwt-token-here",
-  "expiresAt": "2026-03-05T14:00:00.000Z"
-}
-```
+### Get admin post
 
-### GET /api/auth/me
-Get current user info from session token.
+`GET /api/admin/posts/:id`
 
-**Headers:**
-```
-Authorization: Bearer <token>
-```
+Returns full CMS shape including:
 
-**Response:**
-```json
-{
-  "ok": true,
-  "email": "user@example.com",
-  "exp": 1678022400
-}
-```
+- `content_blocks_json`
+- `content_html`
+- `content_text`
+- metadata, `category`, `author`, `tags`
+
+### Get public post
+
+`GET /api/posts/:slug`
+
+Returns published post with:
+
+- `content_html`
+- `content_text`
+- `content_blocks_json`
+- `content_type`, links, metadata, `category`, `author`, `tags`
+
+## DB Initialization
+
+Schema/migrations run automatically at startup via `src/db/migrations.js`.
