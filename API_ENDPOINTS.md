@@ -402,7 +402,8 @@ Notes:
 - Compatibility fallback: legacy `content_html` is still accepted.
 - Backend generates and stores:
 `content_blocks_json`, sanitized `content_html`, and `content_text`.
-- If the post becomes `published`, subscribed newsletter users are emailed a post link.
+- If the post becomes `published`, subscribed newsletter users are emailed a **public frontend** post link.
+  Configure this with `PUBLIC_POST_BASE_URL` (example: `https://3rdharvest.org/insights`).
 
 Admin single response (`GET /api/admin/posts/:id`) includes:
 - full post fields

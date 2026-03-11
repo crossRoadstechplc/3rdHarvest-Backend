@@ -7,6 +7,29 @@ function parseIntOr(value, fallback) {
   return Number.isNaN(parsed) ? fallback : parsed;
 }
 
+function parseTrustProxy(value) {
+  if (value === undefined || value === null || value === '') {
+    return false;
+  }
+
+  const normalized = String(value).trim().toLowerCase();
+  if (normalized === 'true') {
+    return true;
+  }
+
+  if (normalized === 'false') {
+    return false;
+  }
+
+  const parsedInt = Number.parseInt(normalized, 10);
+  if (!Number.isNaN(parsedInt)) {
+    return parsedInt;
+  }
+
+  // Express supports subnet names/CSV (e.g. "loopback", "linklocal", "uniquelocal")
+  return value;
+}
+
 function parseOrigins(value) {
   if (value === undefined || value === null || value === '') {
     return true;
@@ -26,11 +49,15 @@ function parseOrigins(value) {
 
 export function loadEnv(overrides = {}) {
   const raw = { ...process.env, ...overrides };
+  const port = parseIntOr(raw.PORT, 3001);
+  const publicApiBaseUrl = raw.PUBLIC_API_BASE_URL ?? `http://localhost:${port}`;
+  const publicSiteBaseUrl = raw.PUBLIC_SITE_BASE_URL ?? 'http://localhost:8080';
 
   return {
     NODE_ENV: raw.NODE_ENV ?? 'development',
-    PORT: parseIntOr(raw.PORT, 3001),
+    PORT: port,
     APP_ORIGIN: parseOrigins(raw.APP_ORIGIN),
+    TRUST_PROXY: parseTrustProxy(raw.TRUST_PROXY),
     JWT_SECRET: raw.JWT_SECRET ?? 'change-me',
     SMTP_HOST: raw.SMTP_HOST ?? '',
     SMTP_PORT: parseIntOr(raw.SMTP_PORT, 587),
@@ -40,8 +67,12 @@ export function loadEnv(overrides = {}) {
     ADMIN_PASSWORD: raw.ADMIN_PASSWORD ?? '',
     ADMIN_TOKEN_TTL_SECONDS: parseIntOr(raw.ADMIN_TOKEN_TTL_SECONDS, 7200),
     DATABASE_PATH: raw.DATABASE_PATH ?? raw.DB_PATH ?? './data/app.db',
-    PUBLIC_API_BASE_URL: raw.PUBLIC_API_BASE_URL ?? `http://localhost:${parseIntOr(raw.PORT, 3001)}`,
-    PUBLIC_POST_BASE_URL: raw.PUBLIC_POST_BASE_URL ?? `${raw.PUBLIC_API_BASE_URL ?? `http://localhost:${parseIntOr(raw.PORT, 3001)}`}/api/posts`,
+    PUBLIC_API_BASE_URL: publicApiBaseUrl,
+    PUBLIC_SITE_BASE_URL: publicSiteBaseUrl,
+    PUBLIC_POST_BASE_URL:
+      raw.PUBLIC_POST_BASE_URL ??
+      raw.PUBLIC_INSIGHTS_BASE_URL ??
+      `${publicSiteBaseUrl}/insights`,
     UPLOADS_DIR: raw.UPLOADS_DIR ?? './uploads'
   };
 }

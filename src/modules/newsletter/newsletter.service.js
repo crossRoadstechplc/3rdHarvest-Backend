@@ -2,6 +2,25 @@ function normalizeBaseUrl(baseUrl) {
   return String(baseUrl ?? '').replace(/\/+$/, '');
 }
 
+function resolvePublicPostBaseUrl(postBaseUrl, siteBaseUrl) {
+  const normalizedPostBaseUrl = normalizeBaseUrl(postBaseUrl);
+  const normalizedSiteBaseUrl = normalizeBaseUrl(siteBaseUrl);
+
+  if (normalizedPostBaseUrl.includes('/api/posts')) {
+    if (normalizedSiteBaseUrl) {
+      return `${normalizedSiteBaseUrl}/insights`;
+    }
+
+    return normalizedPostBaseUrl.replace(/\/api\/posts$/, '/insights');
+  }
+
+  if (normalizedPostBaseUrl) {
+    return normalizedPostBaseUrl;
+  }
+
+  return normalizedSiteBaseUrl ? `${normalizedSiteBaseUrl}/insights` : '';
+}
+
 function normalizeEmail(email) {
   return String(email ?? '').trim().toLowerCase();
 }
@@ -26,11 +45,12 @@ export function createNewsletterService(repository, options = {}) {
     signUnsubscribeToken = () => '',
     verifyToken = () => ({}),
     unsubscribeBaseUrl = '',
+    siteBaseUrl = '',
     postBaseUrl = ''
   } = options;
 
   const normalizedBaseUrl = normalizeBaseUrl(unsubscribeBaseUrl);
-  const normalizedPostBaseUrl = normalizeBaseUrl(postBaseUrl);
+  const normalizedPostBaseUrl = resolvePublicPostBaseUrl(postBaseUrl, siteBaseUrl);
 
   return {
     async subscribeToNewsletter(email, source) {

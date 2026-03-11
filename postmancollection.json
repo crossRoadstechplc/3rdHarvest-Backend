@@ -19,7 +19,8 @@
     { "key": "tagId2", "value": "" },
     { "key": "authorId", "value": "" },
     { "key": "postId", "value": "" },
-    { "key": "postSlug", "value": "insight-post" }
+    { "key": "postSlug", "value": "insight-post" },
+    { "key": "mediaUrl", "value": "" }
   ],
   "item": [
     {
@@ -432,7 +433,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Coffee Circularity Field Insight\",\n  \"slug\": \"{{postSlug}}\",\n  \"content_type\": \"insight\",\n  \"excerpt\": \"A snapshot of circular agriculture practice in coffee systems.\",\n  \"content_html\": \"<p>Field notes from the latest pilot.</p><p><strong>Key takeaway:</strong> soil and energy loops are improving.</p>\",\n  \"document_url\": \"https://example.com/docs/insight.pdf\",\n  \"external_url\": \"https://example.com/insight-detail\",\n  \"featured_image_url\": \"https://example.com/images/insight.jpg\",\n  \"featured_image_alt\": \"Farm update\",\n  \"status\": \"draft\",\n  \"category_id\": {{categoryId}},\n  \"author_id\": {{authorId}},\n  \"seo_title\": \"Coffee Circularity Insight\",\n  \"seo_description\": \"Latest insight from 3rd Harvest field program.\",\n  \"og_image_url\": \"https://example.com/images/og-insight.jpg\",\n  \"is_featured\": false,\n  \"allow_comments\": false,\n  \"published_at\": null,\n  \"tag_ids\": [{{tagId1}}, {{tagId2}}]\n}"
+              "raw": "{\n  \"title\": \"Coffee Circularity Field Insight\",\n  \"slug\": \"{{postSlug}}\",\n  \"content_type\": \"insight\",\n  \"excerpt\": \"A snapshot of circular agriculture practice in coffee systems.\",\n  \"content_blocks_json\": [\n    {\n      \"id\": \"b1\",\n      \"type\": \"heading\",\n      \"order\": 1,\n      \"data\": { \"text\": \"Coffee Circularity Field Insight\", \"level\": 2 }\n    },\n    {\n      \"id\": \"b2\",\n      \"type\": \"paragraph\",\n      \"order\": 2,\n      \"data\": { \"html\": \"<p>Field notes from the latest pilot.</p><p><strong>Key takeaway:</strong> soil and energy loops are improving.</p>\" }\n    }\n  ],\n  \"document_url\": \"https://example.com/docs/insight.pdf\",\n  \"external_url\": \"https://example.com/insight-detail\",\n  \"featured_image_url\": \"https://example.com/images/insight.jpg\",\n  \"featured_image_alt\": \"Farm update\",\n  \"status\": \"draft\",\n  \"category_id\": {{categoryId}},\n  \"author_id\": {{authorId}},\n  \"seo_title\": \"Coffee Circularity Insight\",\n  \"seo_description\": \"Latest insight from 3rd Harvest field program.\",\n  \"og_image_url\": \"https://example.com/images/og-insight.jpg\",\n  \"is_featured\": false,\n  \"allow_comments\": false,\n  \"published_at\": null,\n  \"tag_ids\": [{{tagId1}}, {{tagId2}}]\n}"
             },
             "url": "{{baseUrl}}/api/admin/posts"
           }
@@ -471,7 +472,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Coffee Circularity Publication\",\n  \"slug\": \"{{postSlug}}\",\n  \"content_type\": \"publication\",\n  \"excerpt\": \"Published note on regenerative and renewable systems.\",\n  \"content_html\": \"<h2>Publication</h2><p>This publication covers renewable energy and community resilience.</p>\",\n  \"document_url\": \"https://example.com/docs/publication.pdf\",\n  \"external_url\": \"https://example.com/publication\",\n  \"featured_image_url\": \"https://example.com/images/publication.jpg\",\n  \"featured_image_alt\": \"Publication cover\",\n  \"status\": \"published\",\n  \"category_id\": {{categoryId}},\n  \"author_id\": {{authorId}},\n  \"seo_title\": \"3rd Harvest Publication\",\n  \"seo_description\": \"Publication and updates from 3rd Harvest.\",\n  \"og_image_url\": \"https://example.com/images/og-publication.jpg\",\n  \"is_featured\": true,\n  \"allow_comments\": false,\n  \"published_at\": null,\n  \"tag_ids\": [{{tagId1}}]\n}"
+              "raw": "{\n  \"title\": \"Coffee Circularity Publication\",\n  \"slug\": \"{{postSlug}}\",\n  \"content_type\": \"publication\",\n  \"excerpt\": \"Published note on regenerative and renewable systems.\",\n  \"content_blocks_json\": [\n    {\n      \"id\": \"u1\",\n      \"type\": \"heading\",\n      \"order\": 1,\n      \"data\": { \"text\": \"Coffee Circularity Publication\", \"level\": 2 }\n    },\n    {\n      \"id\": \"u2\",\n      \"type\": \"paragraph\",\n      \"order\": 2,\n      \"data\": { \"html\": \"<p>This publication covers renewable energy and community resilience.</p>\" }\n    },\n    {\n      \"id\": \"u3\",\n      \"type\": \"linkCard\",\n      \"order\": 3,\n      \"data\": {\n        \"url\": \"https://example.com/publication\",\n        \"title\": \"Read full publication\",\n        \"description\": \"Full details and references\"\n      }\n    }\n  ],\n  \"document_url\": \"https://example.com/docs/publication.pdf\",\n  \"external_url\": \"https://example.com/publication\",\n  \"featured_image_url\": \"https://example.com/images/publication.jpg\",\n  \"featured_image_alt\": \"Publication cover\",\n  \"status\": \"published\",\n  \"category_id\": {{categoryId}},\n  \"author_id\": {{authorId}},\n  \"seo_title\": \"3rd Harvest Publication\",\n  \"seo_description\": \"Publication and updates from 3rd Harvest.\",\n  \"og_image_url\": \"https://example.com/images/og-publication.jpg\",\n  \"is_featured\": true,\n  \"allow_comments\": false,\n  \"published_at\": null,\n  \"tag_ids\": [{{tagId1}}]\n}"
             },
             "url": "{{baseUrl}}/api/admin/posts/{{postId}}"
           }
@@ -536,6 +537,59 @@
         {
           "name": "Get Post by Slug",
           "request": { "method": "GET", "url": "{{baseUrl}}/api/posts/{{postSlug}}" }
+        }
+      ]
+    },
+    {
+      "name": "9. Media Uploads (Admin)",
+      "item": [
+        {
+          "name": "Upload Image",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  const json = pm.response.json();",
+                  "  if (json.media && json.media.url) pm.collectionVariables.set('mediaUrl', json.media.url);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "postId", "value": "{{postId}}", "type": "text" },
+                { "key": "file", "type": "file", "src": [] }
+              ]
+            },
+            "url": "{{baseUrl}}/api/admin/uploads/image"
+          }
+        },
+        {
+          "name": "Upload Video",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "postId", "value": "{{postId}}", "type": "text" },
+                { "key": "file", "type": "file", "src": [] }
+              ]
+            },
+            "url": "{{baseUrl}}/api/admin/uploads/video"
+          }
+        },
+        {
+          "name": "Get Uploaded Asset (from mediaUrl)",
+          "request": { "method": "GET", "url": "{{baseUrl}}{{mediaUrl}}" }
         }
       ]
     }

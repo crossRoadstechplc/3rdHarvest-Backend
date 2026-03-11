@@ -72,6 +72,7 @@ export function createApp(options = {}) {
       signNewsletterUnsubscribeToken(payload, 60 * 60 * 24 * 30, env.JWT_SECRET),
     verifyToken: (token) => verifyToken(token, env.JWT_SECRET),
     unsubscribeBaseUrl: env.PUBLIC_API_BASE_URL,
+    siteBaseUrl: env.PUBLIC_SITE_BASE_URL,
     postBaseUrl: env.PUBLIC_POST_BASE_URL
   });
 
@@ -101,27 +102,12 @@ export function createApp(options = {}) {
   });
 
   const requireAdmin = createRequireAdmin(env);
-  const allowOrigins = Array.isArray(env.APP_ORIGIN) ? env.APP_ORIGIN : null;
 
   const app = express();
+  app.set('trust proxy', env.TRUST_PROXY);
   app.use(express.json());
   app.use('/uploads', express.static(path.resolve(env.UPLOADS_DIR)));
-  app.use(
-    cors({
-      origin(origin, callback) {
-        if (!allowOrigins || !origin) {
-          return callback(null, true);
-        }
-
-        if (allowOrigins.includes(origin)) {
-          return callback(null, true);
-        }
-
-        return callback(new Error('Not allowed by CORS'));
-      },
-      credentials: true
-    })
-  );
+  app.use(cors({ origin: true, credentials: true }));
 
   const authLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,

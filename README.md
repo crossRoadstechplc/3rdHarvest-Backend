@@ -33,11 +33,14 @@ Copy `.env.example` to `.env` and configure:
 - `PORT`
 - `NODE_ENV`
 - `APP_ORIGIN`
+- `TRUST_PROXY` (`1` behind one reverse proxy like Nginx, `false` for local)
 - `JWT_SECRET`
 - `ADMIN_PASSWORD`
 - `ADMIN_TOKEN_TTL_SECONDS`
 - `DATABASE_PATH`
 - `PUBLIC_API_BASE_URL`
+- `PUBLIC_SITE_BASE_URL`
+- `PUBLIC_POST_BASE_URL` (public frontend post URL base, e.g. `https://3rdharvest.org/insights`)
 - `UPLOADS_DIR`
 - `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `FROM_EMAIL`
 
@@ -101,7 +104,8 @@ Static serving:
 
 ## Newsletter Post Notifications
 
-When a post becomes `published`, the backend emails current newsletter subscribers a link to the post.
+When a post becomes `published`, the backend emails current newsletter subscribers a link to the public post page.
+The link base is controlled by `PUBLIC_POST_BASE_URL` (not `/api/posts`).
 
 - Triggered on:
 - create with `status=published`

@@ -13,10 +13,11 @@ export function createTestApp(options = {}) {
     ADMIN_TOKEN_TTL_SECONDS: 7200,
     APP_ORIGIN: true,
     DATABASE_PATH: './data/test.db',
-      PUBLIC_API_BASE_URL: 'http://localhost:3001',
-      PUBLIC_POST_BASE_URL: 'http://localhost:3001/api/posts',
-      UPLOADS_DIR: './uploads-test'
-    };
+    PUBLIC_API_BASE_URL: 'http://localhost:3001',
+    PUBLIC_SITE_BASE_URL: 'http://localhost:8080',
+    PUBLIC_POST_BASE_URL: 'http://localhost:8080/insights',
+    UPLOADS_DIR: './uploads-test'
+  };
 
   const app = createApp({
     db,

@@ -387,8 +387,36 @@ describe('posts routes - blocks flow', () => {
       'subscriber1@example.com',
       'subscriber2@example.com'
     ]);
-    expect(sentNewsletterPostEmails[0].postUrl).toContain('/api/posts/notify-on-create');
+    expect(sentNewsletterPostEmails[0].postUrl).toContain('/insights/notify-on-create');
     expect(sentNewsletterPostEmails[0].unsubscribeUrl).toContain('/api/newsletter/unsubscribe?token=');
+
+    db.close();
+  });
+
+  it('forces public insights URL when legacy api post base is configured', async () => {
+    const { app, db, sentNewsletterPostEmails } = createTestApp({
+      env: {
+        PUBLIC_SITE_BASE_URL: 'https://3rdharvest.org',
+        PUBLIC_POST_BASE_URL: 'https://3rdharvest.org/api/posts'
+      }
+    });
+    const refs = await seedRefs(app);
+
+    await request(app)
+      .post('/api/newsletter/subscribe')
+      .send({ email: 'subscriber@example.com' });
+
+    const response = await request(app)
+      .post('/api/admin/posts')
+      .set(adminAuth())
+      .send(makePostPayload(refs, { slug: 'public-link-override', status: 'published' }));
+
+    expect(response.status).toBe(201);
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(sentNewsletterPostEmails).toHaveLength(1);
+    expect(sentNewsletterPostEmails[0].postUrl).toBe(
+      'https://3rdharvest.org/insights/public-link-override'
+    );
 
     db.close();
   });
