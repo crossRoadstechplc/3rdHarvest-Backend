@@ -12,8 +12,8 @@ describe('db bootstrap', () => {
       .all()
       .map((row) => row.name);
 
-    expect(tableNames).toContain('verified_emails');
     expect(tableNames).toContain('users');
+    expect(tableNames).not.toContain('verified_emails');
     expect(tableNames).toContain('authors');
     expect(tableNames).toContain('categories');
     expect(tableNames).toContain('tags');
@@ -42,7 +42,6 @@ describe('db bootstrap', () => {
       .all()
       .map((row) => row.name);
 
-    expect(indexNames).toContain('idx_verified_emails_email');
     expect(indexNames).toContain('idx_posts_slug');
     expect(indexNames).toContain('idx_posts_status');
     expect(indexNames).toContain('idx_posts_published_at');
@@ -102,12 +101,15 @@ describe('db bootstrap', () => {
     const row = db.prepare('SELECT 1 AS ok').get();
     expect(row.ok).toBe(1);
 
+    const userColumns = db.prepare('PRAGMA table_info(users)').all().map((row) => row.name);
+    expect(userColumns).toContain('last_logged_in_at');
+
     db.close();
   });
 
   it('works with temp test db helper', () => {
     const db = createTestDb();
-    const row = db.prepare('SELECT COUNT(*) AS total FROM verified_emails').get();
+    const row = db.prepare('SELECT COUNT(*) AS total FROM users').get();
 
     expect(row.total).toBe(0);
     db.close();

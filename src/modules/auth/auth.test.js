@@ -5,12 +5,10 @@ import { createInMemoryOtpRepository } from './auth.repository.js';
 describe('auth service', () => {
   it('OTP generation/verification happy path', async () => {
     const otpRepository = createInMemoryOtpRepository();
-    const verifyLeadEmail = vi.fn();
 
     const service = createAuthService({
       otpRepository,
       mailer: { async sendOTP() {} },
-      leadsService: { verifyLeadEmail },
       signSiteToken: () => 'jwt-token',
       generateOTP: () => '123456',
       now: () => 1000
@@ -20,7 +18,6 @@ describe('auth service', () => {
     const result = service.verifyCode('user@example.com', '123456');
 
     expect(result).toEqual({ token: 'jwt-token', expiresAt: 7201000 });
-    expect(verifyLeadEmail).toHaveBeenCalledWith('user@example.com');
   });
 
   it('invalid code rejected and attempts increment', async () => {
@@ -29,7 +26,6 @@ describe('auth service', () => {
     const service = createAuthService({
       otpRepository,
       mailer: { async sendOTP() {} },
-      leadsService: { verifyLeadEmail() {} },
       signSiteToken: () => 'jwt-token',
       generateOTP: () => '123456',
       now: () => 1000
@@ -50,7 +46,6 @@ describe('auth service', () => {
     const service = createAuthService({
       otpRepository,
       mailer: { async sendOTP() {} },
-      leadsService: { verifyLeadEmail() {} },
       signSiteToken: () => 'jwt-token',
       generateOTP: () => '123456',
       now: () => now
@@ -60,24 +55,5 @@ describe('auth service', () => {
     now = 1000 + 10 * 60 * 1000 + 1;
 
     expect(() => service.verifyCode('user@example.com', '123456')).toThrow('OTP expired');
-  });
-
-  it('successful verification persists verified email via leads service', async () => {
-    const otpRepository = createInMemoryOtpRepository();
-    const verifyLeadEmail = vi.fn();
-
-    const service = createAuthService({
-      otpRepository,
-      mailer: { async sendOTP() {} },
-      leadsService: { verifyLeadEmail },
-      signSiteToken: () => 'jwt-token',
-      generateOTP: () => '123456',
-      now: () => 1000
-    });
-
-    await service.requestCode('person@example.com');
-    service.verifyCode('person@example.com', '123456');
-
-    expect(verifyLeadEmail).toHaveBeenCalledWith('person@example.com');
   });
 });

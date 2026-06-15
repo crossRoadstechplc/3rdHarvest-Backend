@@ -23,7 +23,6 @@ export function createAuthService(options) {
   const {
     otpRepository,
     mailer,
-    leadsService,
     signSiteToken,
     generateOTP = defaultGenerateOTP,
     now = () => Date.now()
@@ -73,7 +72,6 @@ export function createAuthService(options) {
       }
 
       otpRepository.delete(email);
-      leadsService.verifyLeadEmail(email);
 
       const token = signSiteToken({ email });
       const expiresAt = now() + SITE_TOKEN_TTL_MS;

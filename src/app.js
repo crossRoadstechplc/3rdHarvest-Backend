@@ -14,8 +14,6 @@ import {
 } from './lib/jwt.js';
 import { createRequireAdmin } from './middleware/requireAdmin.js';
 import { errorHandler } from './middleware/errorHandler.js';
-import { createLeadsRepository } from './modules/leads/leads.repository.js';
-import { createLeadsService } from './modules/leads/leads.service.js';
 import { createAuthService } from './modules/auth/auth.service.js';
 import { createAuthRouter } from './modules/auth/auth.routes.js';
 import { createInMemoryOtpRepository } from './modules/auth/auth.repository.js';
@@ -61,9 +59,6 @@ export function createApp(options = {}) {
   const env = { ...loadedEnv, ...(options.env ?? {}) };
   const db = options.db ?? createDb({ dbPath: env.DATABASE_PATH });
   const mailer = options.mailer ?? createMailer(env);
-
-  const leadsRepository = createLeadsRepository(db);
-  const leadsService = createLeadsService(leadsRepository);
 
   const categoriesRepository = createCategoriesRepository(db);
   const categoriesService = createCategoriesService(categoriesRepository);
@@ -117,7 +112,6 @@ export function createApp(options = {}) {
   const authService = createAuthService({
     otpRepository,
     mailer,
-    leadsService,
     signSiteToken: (payload) => signSiteToken(payload, env.JWT_SECRET),
     generateOTP: options.generateOTP,
     now: options.now
@@ -183,14 +177,12 @@ export function createApp(options = {}) {
     '/api/auth',
     createAuthRouter({
       authService,
-      verifyToken: (token) => verifyToken(token, env.JWT_SECRET),
-      requireAdmin,
-      leadsService
+      verifyToken: (token) => verifyToken(token, env.JWT_SECRET)
     })
   );
 
   app.use('/api/admin/login', adminLoginLimiter);
-  app.use('/api/admin', createAdminRouter({ adminService, requireAdmin, leadsService }));
+  app.use('/api/admin', createAdminRouter({ adminService, requireAdmin }));
   app.use('/api/admin/users', createAdminUsersRouter({ usersService, requireAdmin }));
 
   app.use('/api/users', userAuthLimiter, createUsersPublicRouter({ usersService }));

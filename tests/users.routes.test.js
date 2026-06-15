@@ -44,8 +44,10 @@ describe('users routes', () => {
     expect(verifyRes.body.user).toMatchObject({
       name: 'Editor User',
       email: 'editor@example.com',
-      role: 'editor'
+      role: 'editor',
+      is_active: true
     });
+    expect(verifyRes.body.user.last_logged_in_at).toBeTypeOf('string');
 
     db.close();
   });
@@ -145,6 +147,73 @@ describe('users routes', () => {
 
     expect(response.status).toBe(401);
     expect(response.body).toEqual({ ok: false, error: 'Unauthorized' });
+
+    db.close();
+  });
+
+  it('lists registered users for admin', async () => {
+    const { app, db } = createTestApp();
+    const adminToken = signAdminToken({ role: 'admin' }, 300, 'test-secret');
+
+    await request(app)
+      .post('/api/admin/users')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        name: 'Listed User',
+        email: 'listed@example.com',
+        password: 'password123'
+      });
+
+    const response = await request(app)
+      .get('/api/admin/users')
+      .set('Authorization', `Bearer ${adminToken}`);
+
+    expect(response.status).toBe(200);
+    expect(response.body.ok).toBe(true);
+    expect(response.body.users.length).toBeGreaterThan(0);
+    expect(response.body.users[0]).toMatchObject({
+      name: 'Listed User',
+      email: 'listed@example.com',
+      role: 'editor',
+      is_active: true,
+      last_logged_in_at: null
+    });
+
+    db.close();
+  });
+
+  it('deletes registered users for admin', async () => {
+    const { app, db } = createTestApp();
+    const adminToken = signAdminToken({ role: 'admin' }, 300, 'test-secret');
+
+    const createRes = await request(app)
+      .post('/api/admin/users')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        name: 'Delete Me',
+        email: 'delete-me@example.com',
+        password: 'password123'
+      });
+
+    const deleteRes = await request(app)
+      .delete(`/api/admin/users/${createRes.body.user.id}`)
+      .set('Authorization', `Bearer ${adminToken}`);
+
+    expect(deleteRes.status).toBe(200);
+    expect(deleteRes.body).toEqual({ ok: true });
+
+    const listRes = await request(app)
+      .get('/api/admin/users')
+      .set('Authorization', `Bearer ${adminToken}`);
+
+    expect(listRes.body.users).toEqual([]);
+
+    const missingDeleteRes = await request(app)
+      .delete(`/api/admin/users/${createRes.body.user.id}`)
+      .set('Authorization', `Bearer ${adminToken}`);
+
+    expect(missingDeleteRes.status).toBe(404);
+    expect(missingDeleteRes.body).toEqual({ ok: false, error: 'User not found' });
 
     db.close();
   });

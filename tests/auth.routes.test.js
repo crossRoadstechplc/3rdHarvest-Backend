@@ -1,10 +1,9 @@
 ﻿import request from 'supertest';
 import { describe, expect, it } from 'vitest';
-import { signAdminToken, signSiteToken } from '../src/lib/jwt.js';
 import { createTestApp } from './helpers/testApp.js';
 
 describe('auth routes', () => {
-  it('supports request-code, verify-code, me, and verified-emails flows', async () => {
+  it('supports request-code, verify-code, and me flows', async () => {
     const { app, db } = createTestApp({ generateOTP: () => '123456' });
 
     const requestRes = await request(app)
@@ -30,17 +29,6 @@ describe('auth routes', () => {
     expect(meRes.body.ok).toBe(true);
     expect(meRes.body.email).toBe('user@example.com');
 
-    const adminToken = signAdminToken({ role: 'admin' }, 300, 'test-secret');
-    const verifiedEmailsRes = await request(app)
-      .get('/api/auth/verified-emails')
-      .set('Authorization', `Bearer ${adminToken}`);
-
-    expect(verifiedEmailsRes.status).toBe(200);
-    expect(verifiedEmailsRes.body.ok).toBe(true);
-    expect(Array.isArray(verifiedEmailsRes.body.emails)).toBe(true);
-    expect(verifiedEmailsRes.body.emails).toContain('user@example.com');
-    expect(typeof verifiedEmailsRes.body.emails[0]).toBe('string');
-
     db.close();
   });
 
@@ -63,20 +51,6 @@ describe('auth routes', () => {
 
     expect(response.status).toBe(401);
     expect(response.body).toEqual({ ok: false });
-
-    db.close();
-  });
-
-  it('rejects non-admin token for /api/auth/verified-emails', async () => {
-    const { app, db } = createTestApp();
-
-    const userToken = signSiteToken({ email: 'user@example.com' }, 'test-secret');
-    const response = await request(app)
-      .get('/api/auth/verified-emails')
-      .set('Authorization', `Bearer ${userToken}`);
-
-    expect(response.status).toBe(401);
-    expect(response.body).toEqual({ ok: false, error: 'Unauthorized' });
 
     db.close();
   });

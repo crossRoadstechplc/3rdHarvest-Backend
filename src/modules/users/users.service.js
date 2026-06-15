@@ -37,13 +37,22 @@ function conflict(message) {
   return error;
 }
 
+function notFound(message = 'User not found') {
+  const error = new Error(message);
+  error.statusCode = 404;
+  error.publicMessage = message;
+  return error;
+}
+
 function toPublicUser(user) {
   return {
     id: user.id,
     name: user.name,
     email: user.email,
     role: user.role,
-    created_at: user.created_at
+    is_active: Boolean(user.is_active),
+    created_at: user.created_at,
+    last_logged_in_at: user.last_logged_in_at ?? null
   };
 }
 
@@ -59,6 +68,10 @@ export function createUsersService(options) {
   } = options;
 
   return {
+    listUsers() {
+      return usersRepository.listUsers().map(toPublicUser);
+    },
+
     async createUser({ name, email, password, role = 'editor' }) {
       if (usersRepository.emailExists(email)) {
         throw conflict('Email already exists');
@@ -67,6 +80,13 @@ export function createUsersService(options) {
       const passwordHash = await hashPassword(password);
       const user = usersRepository.createUser({ name, email, passwordHash, role });
       return toPublicUser(user);
+    },
+
+    deleteUser(id) {
+      const deleted = usersRepository.deleteUser(id);
+      if (!deleted) {
+        throw notFound();
+      }
     },
 
     async login(email, password) {
@@ -127,6 +147,9 @@ export function createUsersService(options) {
 
       otpRepository.delete(otpKey(email));
 
+      const lastLoggedInAt = new Date(now()).toISOString();
+      const updatedUser = usersRepository.updateLastLoggedInAt(user.id, lastLoggedInAt);
+
       const token = signUserSessionToken({
         userId: user.id,
         email: user.email,
@@ -137,7 +160,7 @@ export function createUsersService(options) {
       return {
         token,
         expiresAt,
-        user: toPublicUser(user)
+        user: toPublicUser(updatedUser ?? user)
       };
     }
   };

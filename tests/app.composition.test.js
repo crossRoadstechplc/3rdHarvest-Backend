@@ -16,8 +16,7 @@ describe('app composition', () => {
       request(app).post('/api/auth/request-code').send({ email: 'routecheck@example.com' }),
       request(app).post('/api/admin/login').send({ password: 'admin-pass' }),
       request(app).get('/api/auth/me'),
-      request(app).get('/api/auth/verified-emails').set(adminAuth()),
-      request(app).get('/api/admin/leads').set(adminAuth()),
+      request(app).get('/api/admin/users').set(adminAuth()),
       request(app).get('/api/admin/categories').set(adminAuth()),
       request(app).get('/api/admin/tags').set(adminAuth()),
       request(app).get('/api/admin/authors').set(adminAuth()),
@@ -35,14 +34,14 @@ describe('app composition', () => {
     expect(checks[0].status).toBe(200);
     expect(checks[1].status).toBe(200);
     expect(checks[2].status).toBe(401);
-    expect(checks[10].status).toBe(401);
-    expect(checks[16].status).toBe(404);
+    expect(checks[9].status).toBe(401);
+    expect(checks[15].status).toBe(404);
 
-    for (const response of checks.slice(3, 10)) {
+    for (const response of checks.slice(3, 9)) {
       expect(response.status).toBe(200);
     }
 
-    for (const response of checks.slice(11, 16)) {
+    for (const response of checks.slice(10, 15)) {
       expect(response.status).toBe(200);
     }
 

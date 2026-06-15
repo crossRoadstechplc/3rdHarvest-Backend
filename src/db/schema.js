@@ -1,12 +1,4 @@
 ﻿export const schemaSql = `
-CREATE TABLE IF NOT EXISTS verified_emails (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  email TEXT NOT NULL UNIQUE,
-  first_verified_at TEXT NOT NULL,
-  last_verified_at TEXT NOT NULL,
-  verify_count INTEGER NOT NULL DEFAULT 1
-);
-
 CREATE TABLE IF NOT EXISTS users (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   name TEXT NOT NULL,
@@ -15,7 +7,8 @@ CREATE TABLE IF NOT EXISTS users (
   role TEXT NOT NULL DEFAULT 'editor',
   is_active INTEGER NOT NULL DEFAULT 1,
   created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  last_logged_in_at TEXT
 );
 
 CREATE TABLE IF NOT EXISTS authors (
@@ -115,7 +108,6 @@ CREATE TABLE IF NOT EXISTS newsletter_post_notifications (
   FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE CASCADE
 );
 
-CREATE INDEX IF NOT EXISTS idx_verified_emails_email ON verified_emails(email);
 CREATE INDEX IF NOT EXISTS idx_posts_slug ON posts(slug);
 CREATE INDEX IF NOT EXISTS idx_posts_status ON posts(status);
 CREATE INDEX IF NOT EXISTS idx_posts_published_at ON posts(published_at);

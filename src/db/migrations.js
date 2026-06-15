@@ -1,7 +1,5 @@
 ﻿import { schemaSql } from './schema.js';
 
-const verifiedEmailColumns = ['email', 'first_verified_at', 'last_verified_at', 'verify_count'];
-
 function tableExists(db, tableName) {
   const row = db
     .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?")
@@ -13,49 +11,6 @@ function getTableColumns(db, tableName) {
   return db.prepare(`PRAGMA table_info(${tableName})`).all().map((column) => column.name);
 }
 
-function migrateLegacyVerifiedEmailsTable(db) {
-  if (!tableExists(db, 'verified_emails')) {
-    return;
-  }
-
-  const columns = getTableColumns(db, 'verified_emails');
-  const hasRequiredShape = verifiedEmailColumns.every((column) => columns.includes(column));
-
-  if (hasRequiredShape) {
-    return;
-  }
-
-  const hasCreatedAt = columns.includes('created_at');
-
-  db.exec('ALTER TABLE verified_emails RENAME TO verified_emails_legacy;');
-
-  db.exec(`
-    CREATE TABLE verified_emails (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      email TEXT NOT NULL UNIQUE,
-      first_verified_at TEXT NOT NULL,
-      last_verified_at TEXT NOT NULL,
-      verify_count INTEGER NOT NULL DEFAULT 1
-    );
-  `);
-
-  if (hasCreatedAt) {
-    db.exec(`
-      INSERT INTO verified_emails (email, first_verified_at, last_verified_at, verify_count)
-      SELECT email, created_at, created_at, 1
-      FROM verified_emails_legacy;
-    `);
-  } else {
-    db.exec(`
-      INSERT INTO verified_emails (email, first_verified_at, last_verified_at, verify_count)
-      SELECT email, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 1
-      FROM verified_emails_legacy;
-    `);
-  }
-
-  db.exec('DROP TABLE verified_emails_legacy;');
-}
-
 function addColumnIfMissing(db, tableName, columnName, definitionSql) {
   const columns = getTableColumns(db, tableName);
   if (columns.includes(columnName)) {
@@ -63,6 +18,22 @@ function addColumnIfMissing(db, tableName, columnName, definitionSql) {
   }
 
   db.exec(`ALTER TABLE ${tableName} ADD COLUMN ${columnName} ${definitionSql};`);
+}
+
+function migrateUsersTable(db) {
+  if (!tableExists(db, 'users')) {
+    return;
+  }
+
+  addColumnIfMissing(db, 'users', 'last_logged_in_at', 'TEXT');
+}
+
+function dropVerifiedEmailsTable(db) {
+  if (!tableExists(db, 'verified_emails')) {
+    return;
+  }
+
+  db.exec('DROP TABLE verified_emails;');
 }
 
 function migrateLegacyPostsTable(db) {
@@ -155,12 +126,13 @@ function migrateNewsletterPostNotificationsTable(db) {
 
 export function runMigrations(db) {
   const migrate = db.transaction(() => {
-    migrateLegacyVerifiedEmailsTable(db);
     migrateLegacyPostsTable(db);
     migrateMediaTable(db);
     migrateNewsletterTable(db);
     migrateNewsletterPostNotificationsTable(db);
+    migrateUsersTable(db);
     db.exec(schemaSql);
+    dropVerifiedEmailsTable(db);
   });
 
   migrate();

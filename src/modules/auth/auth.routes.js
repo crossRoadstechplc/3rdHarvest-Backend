@@ -2,7 +2,7 @@
 import { requestCodeSchema, verifyCodeSchema, parseAuthError } from './auth.validation.js';
 
 export function createAuthRouter(options) {
-  const { authService, verifyToken, requireAdmin, leadsService } = options;
+  const { authService, verifyToken } = options;
 
   const router = Router();
 
@@ -41,15 +41,6 @@ export function createAuthRouter(options) {
       return res.json({ ok: true, email: decoded.email, exp: decoded.exp });
     } catch {
       return res.status(401).json({ ok: false });
-    }
-  });
-
-  router.get('/verified-emails', requireAdmin, (req, res) => {
-    try {
-      const emails = leadsService.getVerifiedEmailStrings();
-      return res.json({ ok: true, emails });
-    } catch {
-      return res.status(500).json({ ok: false, error: 'Failed to read emails' });
     }
   });
 

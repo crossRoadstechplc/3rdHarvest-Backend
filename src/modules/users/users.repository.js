@@ -1,14 +1,20 @@
 export function createUsersRepository(db) {
   const selectByEmailStmt = db.prepare(`
-    SELECT id, name, email, password_hash, role, is_active, created_at, updated_at
+    SELECT id, name, email, password_hash, role, is_active, created_at, updated_at, last_logged_in_at
     FROM users
     WHERE email = ?
   `);
 
   const selectPublicByIdStmt = db.prepare(`
-    SELECT id, name, email, role, created_at
+    SELECT id, name, email, role, is_active, created_at, last_logged_in_at
     FROM users
     WHERE id = ?
+  `);
+
+  const listUsersStmt = db.prepare(`
+    SELECT id, name, email, role, is_active, created_at, last_logged_in_at
+    FROM users
+    ORDER BY created_at DESC, id DESC
   `);
 
   const emailExistsStmt = db.prepare(`
@@ -23,6 +29,18 @@ export function createUsersRepository(db) {
     VALUES (@name, @email, @passwordHash, @role)
   `);
 
+  const updateLastLoggedInAtStmt = db.prepare(`
+    UPDATE users
+    SET last_logged_in_at = @lastLoggedInAt,
+        updated_at = @lastLoggedInAt
+    WHERE id = @id
+  `);
+
+  const deleteUserStmt = db.prepare(`
+    DELETE FROM users
+    WHERE id = ?
+  `);
+
   return {
     emailExists(email) {
       return Boolean(emailExistsStmt.get(email));
@@ -34,6 +52,20 @@ export function createUsersRepository(db) {
 
     findPublicById(id) {
       return selectPublicByIdStmt.get(id) ?? null;
+    },
+
+    listUsers() {
+      return listUsersStmt.all();
+    },
+
+    updateLastLoggedInAt(id, lastLoggedInAt) {
+      updateLastLoggedInAtStmt.run({ id, lastLoggedInAt });
+      return selectPublicByIdStmt.get(id) ?? null;
+    },
+
+    deleteUser(id) {
+      const result = deleteUserStmt.run(id);
+      return result.changes > 0;
     },
 
     createUser({ name, email, passwordHash, role = 'editor' }) {
