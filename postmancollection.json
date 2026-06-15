@@ -24,6 +24,18 @@
   ],
   "item": [
     {
+      "name": "0. Health",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/health"
+          }
+        }
+      ]
+    },
+    {
       "name": "1. Authentication",
       "item": [
         {

@@ -17,5 +17,9 @@ export function signNewsletterUnsubscribeToken(payload, ttlSeconds = 60 * 60 * 2
   return jwt.sign(payload, secret, { expiresIn: ttlSeconds });
 }
 
+export function signUserSessionToken(payload, ttlSeconds, secret = env.JWT_SECRET) {
+  return jwt.sign({ ...payload, type: 'user_session' }, secret, { expiresIn: ttlSeconds });
+}
+
 // Backward-compatible alias.
 export const signUserToken = signSiteToken;

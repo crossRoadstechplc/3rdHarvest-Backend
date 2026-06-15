@@ -9,6 +9,7 @@ import {
   signAdminToken,
   signSiteToken,
   signNewsletterUnsubscribeToken,
+  signUserSessionToken,
   verifyToken
 } from './lib/jwt.js';
 import { createRequireAdmin } from './middleware/requireAdmin.js';
@@ -47,6 +48,14 @@ import {
 import { createMediaRepository } from './modules/media/media.repository.js';
 import { createMediaService } from './modules/media/media.service.js';
 import { createMediaRouter } from './modules/media/media.routes.js';
+import { createUsersRepository } from './modules/users/users.repository.js';
+import { createUsersService } from './modules/users/users.service.js';
+import {
+  createAdminUsersRouter,
+  createUsersPublicRouter
+} from './modules/users/users.routes.js';
+import { createContactService } from './modules/contact/contact.service.js';
+import { createContactRouter } from './modules/contact/contact.routes.js';
 
 export function createApp(options = {}) {
   const env = { ...loadedEnv, ...(options.env ?? {}) };
@@ -85,6 +94,25 @@ export function createApp(options = {}) {
   const mediaService = createMediaService(mediaRepository, { uploadsDir: env.UPLOADS_DIR });
 
   const otpRepository = options.otpRepository ?? createInMemoryOtpRepository(options.otpStore);
+  const userOtpRepository =
+    options.userOtpRepository ?? createInMemoryOtpRepository(options.userOtpStore);
+
+  const usersRepository = createUsersRepository(db);
+  const usersService = createUsersService({
+    usersRepository,
+    otpRepository: userOtpRepository,
+    mailer,
+    signUserSessionToken: (payload) =>
+      signUserSessionToken(payload, env.USER_SESSION_TTL_SECONDS, env.JWT_SECRET),
+    userSessionTtlSeconds: env.USER_SESSION_TTL_SECONDS,
+    generateOTP: options.generateOTP,
+    now: options.now
+  });
+
+  const contactService = createContactService({
+    mailer,
+    inboxEmail: env.CONTACT_INBOX_EMAIL
+  });
 
   const authService = createAuthService({
     otpRepository,
@@ -121,6 +149,35 @@ export function createApp(options = {}) {
     message: { ok: false, error: 'Too many login attempts' }
   });
 
+  const userAuthLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 100,
+    message: { ok: false, error: 'Too many requests' }
+  });
+
+  const contactLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 10,
+    message: { ok: false, error: 'Too many requests' }
+  });
+
+  app.get('/api/health', (req, res) => {
+    try {
+      db.prepare('SELECT 1 AS ok').get();
+      return res.json({
+        ok: true,
+        status: 'healthy',
+        timestamp: new Date().toISOString()
+      });
+    } catch {
+      return res.status(503).json({
+        ok: false,
+        status: 'unhealthy',
+        timestamp: new Date().toISOString()
+      });
+    }
+  });
+
   app.use('/api/auth', authLimiter);
   app.use(
     '/api/auth',
@@ -134,6 +191,10 @@ export function createApp(options = {}) {
 
   app.use('/api/admin/login', adminLoginLimiter);
   app.use('/api/admin', createAdminRouter({ adminService, requireAdmin, leadsService }));
+  app.use('/api/admin/users', createAdminUsersRouter({ usersService, requireAdmin }));
+
+  app.use('/api/users', userAuthLimiter, createUsersPublicRouter({ usersService }));
+  app.use('/api/contact', contactLimiter, createContactRouter({ contactService }));
 
   app.use('/api/admin/categories', createAdminCategoriesRouter({ categoriesService, requireAdmin }));
   app.use('/api/categories', createPublicCategoriesRouter({ categoriesService }));

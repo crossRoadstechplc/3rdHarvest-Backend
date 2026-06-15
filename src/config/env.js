@@ -66,6 +66,8 @@ export function loadEnv(overrides = {}) {
     FROM_EMAIL: raw.FROM_EMAIL ?? 'no-reply@example.com',
     ADMIN_PASSWORD: raw.ADMIN_PASSWORD ?? '',
     ADMIN_TOKEN_TTL_SECONDS: parseIntOr(raw.ADMIN_TOKEN_TTL_SECONDS, 7200),
+    USER_SESSION_TTL_SECONDS: parseIntOr(raw.USER_SESSION_TTL_SECONDS, 14400),
+    CONTACT_INBOX_EMAIL: raw.CONTACT_INBOX_EMAIL ?? 'info@3rdharvest.org',
     DATABASE_PATH: raw.DATABASE_PATH ?? raw.DB_PATH ?? './data/app.db',
     PUBLIC_API_BASE_URL: publicApiBaseUrl,
     PUBLIC_SITE_BASE_URL: publicSiteBaseUrl,

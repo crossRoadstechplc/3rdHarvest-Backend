@@ -110,6 +110,28 @@ export function createMailer(env) {
           </div>
         `
       });
+    },
+
+    async sendContactForm({ name, email, message, inboxEmail }) {
+      const safeName = escapeHtml(name);
+      const safeEmail = escapeHtml(email);
+      const safeMessage = escapeHtml(message);
+
+      return transporter.sendMail({
+        from: env.FROM_EMAIL,
+        to: inboxEmail,
+        replyTo: email,
+        subject: `Contact form: ${name}`,
+        text: `Name: ${name}\nEmail: ${email}\n\n${message}`,
+        html: `
+          <div style="font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; color: #111; padding: 24px;">
+            <h2 style="margin-top: 0;">New contact form submission</h2>
+            <p><strong>Name:</strong> ${safeName}</p>
+            <p><strong>Email:</strong> ${safeEmail}</p>
+            <p style="white-space: pre-wrap; line-height: 1.6;">${safeMessage}</p>
+          </div>
+        `
+      });
     }
   };
 }
