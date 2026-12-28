@@ -1,0 +1,44 @@
+services:
+  - type: web
+    name: 3rdharvest-backend
+    runtime: node
+    plan: starter # disks and SMTP need a paid plan
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /api/health
+    disk: # keeps the SQLite database and uploads across deploys
+      name: data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: TRUST_PROXY
+        value: "1"
+      - key: DATABASE_PATH
+        value: /var/data/app.db
+      - key: UPLOADS_DIR
+        value: /var/data/uploads
+      - key: PUBLIC_SITE_BASE_URL
+        value: https://3rdharvest.org
+      - key: PUBLIC_POST_BASE_URL
+        value: https://3rdharvest.org/insights
+      - key: CONTACT_INBOX_EMAIL
+        value: info@3rdharvest.org
+      - key: JWT_SECRET
+        generateValue: true
+      # Render asks for these when you create the service
+      - key: PUBLIC_API_BASE_URL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        sync: false
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: FROM_EMAIL
+        sync: false
